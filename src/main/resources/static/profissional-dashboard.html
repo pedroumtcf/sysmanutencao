@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="js/auth-guard.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard do Profissional</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* ── Trilhas de anúncios laterais ── */
+        .ad-rail { position: fixed; top: 90px; width: 160px; display: flex; flex-direction: column; gap: 16px; z-index: 40; }
+        .ad-rail.left  { left: 16px; }
+        .ad-rail.right { right: 16px; }
+        .ad-rail .ad-card { background: #fff; border: 1px solid #dbdbdb; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+        .ad-rail .ad-card img { width: 100%; display: block; }
+        .ad-rail .ad-label { font-size: 0.62rem; color: #aaa; text-align: center; padding: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+        @media (max-width: 1100px) { .ad-rail { display: none !important; } }
+    </style>
+    <style>
+        .feed-container {
+            max-width: 640px;
+            margin: 30px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            padding: 0 16px 40px;
+        }
+
+        .feed-titulo {
+            text-align: center;
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 2px;
+        }
+
+        .feed-abas {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            gap: 4px;
+        }
+        .feed-aba {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            color: #888;
+            transition: color 0.2s, border-color 0.2s;
+            border-radius: 0;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+        }
+        .feed-aba.ativa { color: #4a90e2; border-bottom-color: #4a90e2; }
+
+        .novo-post-card {
+            background: #fff;
+            border: 1px solid #dbdbdb;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+        }
+        .novo-post-card h3 { margin: 0 0 14px 0; font-size: 1rem; color: #333; }
+        .novo-post-card input,
+        .novo-post-card select,
+        .novo-post-card textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .novo-post-card textarea { min-height: 90px; resize: vertical; }
+        .novo-post-card input:focus,
+        .novo-post-card select:focus,
+        .novo-post-card textarea:focus { outline: none; border-color: #4a90e2; }
+
+        .upload-area-post {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #fafafa;
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 10px;
+            transition: border-color 0.2s;
+        }
+        .upload-area-post:hover { border-color: #4a90e2; }
+        .upload-area-post.drag-over { border-color: #4a90e2; background: #f0f7ff; }
+
+        .preview-post-container {
+            display: none;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        .preview-post-container img {
+            width: 100%;
+            max-height: 250px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .btn-remover-foto-post {
+            position: absolute;
+            top: 6px; right: 6px;
+            background: rgba(0,0,0,0.55);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 28px; height: 28px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-publicar {
+            width: 100%;
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 0;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 4px;
+        }
+        .btn-publicar:hover { background: #357abd; }
+        .btn-publicar:disabled { background: #b0c4de; cursor: default; }
+
+        .feed-filtro {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border: 1px solid #dbdbdb;
+            border-radius: 10px;
+            padding: 12px 16px;
+        }
+        .feed-filtro label { font-size: 0.88rem; color: #555; font-weight: 600; white-space: nowrap; }
+        .feed-filtro select {
+            flex: 1;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-size: 0.88rem;
+            color: #333;
+            background: #fafafa;
+            cursor: pointer;
+        }
+        .feed-filtro select:focus { outline: none; border-color: #4a90e2; }
+        .btn-filtrar {
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 7px 18px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .btn-filtrar:hover { background: #357abd; }
+        .feed-contador { font-size: 0.82rem; color: #888; text-align: right; margin-top: -10px; }
+
+        .feed-card {
+            background: #fff;
+            border: 1px solid #dbdbdb;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .feed-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .feed-avatar {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: #4a90e2;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .feed-card-info strong { display: block; font-size: 0.95rem; color: #222; }
+        .feed-card-info span   { font-size: 0.78rem; color: #888; }
+        .feed-badge {
+            margin-left: auto;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-aberto     { background: #e8f5e9; color: #2e7d32; }
+        .badge-andamento  { background: #fff3e0; color: #e65100; }
+        .badge-finalizado { background: #eeeeee; color: #555; }
+
+        .feed-foto {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+            display: block;
+            background: #f5f5f5;
+        }
+        .feed-sem-foto {
+            width: 100%;
+            height: 120px;
+            background: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #bbb;
+            font-size: 0.9rem;
+        }
+        .feed-card-body { padding: 14px 16px; }
+        .feed-card-body h3 { margin: 0 0 6px; font-size: 1rem; color: #222; }
+        .feed-descricao { font-size: 0.88rem; color: #444; margin: 0 0 10px; line-height: 1.5; }
+        .feed-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .feed-tag {
+            background: #f0f4ff;
+            color: #4a90e2;
+            border-radius: 6px;
+            padding: 2px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .feed-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-aceitar {
+            flex: 1;
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 0;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-aceitar:hover    { background: #357abd; }
+        .btn-aceitar:disabled { background: #b0c4de; cursor: default; }
+        .btn-contato {
+            flex: 1;
+            background: #fff;
+            color: #4a90e2;
+            border: 2px solid #4a90e2;
+            border-radius: 8px;
+            padding: 9px 0;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: background 0.2s, color 0.2s;
+        }
+        .btn-contato:hover { background: #4a90e2; color: #fff; }
+
+        .post-card {
+            background: #fff;
+            border: 1px solid #dbdbdb;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .post-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .post-avatar {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: #27ae60;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .post-badge {
+            margin-left: auto;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .post-card-body { padding: 14px 16px; }
+        .post-card-body h3 { margin: 0 0 6px; font-size: 1rem; color: #222; }
+        .post-stats {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 16px;
+            border-top: 1px solid #f0f0f0;
+            font-size: 0.83rem;
+            color: #888;
+        }
+        .btn-excluir-post {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: #e74c3c;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-excluir-post:hover { text-decoration: underline; }
+
+        .feed-empty {
+            text-align: center;
+            color: #aaa;
+            padding: 40px 0;
+            font-size: 0.95rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #323232;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 999;
+        }
+        .toast.visivel { opacity: 1; }
+
+        .secao-aba { display: none; }
+        .secao-aba.ativa { display: block; }
+
+        /* ── Gerenciamento de comentários (visão do profissional) ── */
+        .btn-toggle-coments {
+            background: none; border: none; cursor: pointer;
+            font-size: 0.83rem; color: #888; font-weight: 600; padding: 0;
+        }
+        .btn-toggle-coments:hover { color: #4a90e2; }
+
+        .post-comentarios-prof {
+            display: none;
+            border-top: 1px solid #f0f0f0;
+            padding: 12px 16px;
+            background: #fafafa;
+        }
+        .post-comentarios-prof.aberto { display: block; }
+        .pcoment-vazio { font-size: 0.82rem; color: #bbb; margin: 0; }
+
+        .pcoment-item { display: flex; gap: 10px; margin-bottom: 14px; }
+        .comentario-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: #4a90e2; color: #fff; display: flex;
+            align-items: center; justify-content: center;
+            font-weight: bold; font-size: 0.85rem; flex-shrink: 0;
+        }
+        .comentario-balao { background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 8px 12px; }
+        .comentario-balao strong { font-size: 0.82rem; color: #333; }
+        .comentario-balao p { font-size: 0.85rem; color: #444; margin: 2px 0 0; }
+        .comentario-data { font-size: 0.72rem; color: #bbb; margin-top: 2px; }
+
+        .pcoment-acoes { display: flex; gap: 14px; margin-top: 5px; }
+        .btn-curtir-coment, .btn-responder-coment {
+            background: none; border: none; cursor: pointer;
+            font-size: 0.78rem; font-weight: 600; color: #888; padding: 0;
+        }
+        .btn-curtir-coment:hover    { color: #e74c3c; }
+        .btn-curtir-coment.curtido  { color: #e74c3c; }
+        .btn-responder-coment:hover { color: #4a90e2; }
+
+        .resposta-profissional {
+            margin-top: 6px; padding: 8px 12px;
+            background: #eef5ff; border-left: 3px solid #4a90e2; border-radius: 8px;
+        }
+        .resposta-profissional strong { font-size: 0.78rem; color: #2a6fc0; display: block; }
+        .resposta-profissional p { font-size: 0.84rem; color: #333; margin: 3px 0 0; }
+        .resposta-profissional .resposta-data { font-size: 0.7rem; color: #9ab; margin-right: 8px; }
+        .btn-remover-resposta {
+            background: none; border: none; color: #e74c3c;
+            font-size: 0.72rem; cursor: pointer; font-weight: 600; padding: 0; margin-top: 4px;
+        }
+        .btn-remover-resposta:hover { text-decoration: underline; }
+
+        .resposta-form { display: none; gap: 8px; margin-top: 8px; }
+        .resposta-form input {
+            flex: 1; border: 1px solid #ddd; border-radius: 20px;
+            padding: 7px 14px; font-size: 0.84rem; outline: none; font-family: inherit;
+        }
+        .resposta-form input:focus { border-color: #4a90e2; }
+        .resposta-form button {
+            background: #4a90e2; color: #fff; border: none; border-radius: 20px;
+            padding: 7px 16px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+        }
+        .resposta-form button:hover { background: #357abd; }
+
+        /* ── ✅ NOVO: elementos que abrem o perfil do usuário ── */
+        .perfil-clicavel { cursor: pointer; transition: opacity 0.15s; }
+        .perfil-clicavel:hover { opacity: 0.75; text-decoration: underline; }
+        img.perfil-clicavel:hover { text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<header class="topo dashboard-topo">
+    <nav>
+        <a href="profissional-dashboard.html">Início</a>
+        <a href="profissional-chamados.html">Chamados</a>
+        <a href="profissional-chat.html">Mensagens</a>
+        <a href="perfil.html">Perfil</a>
+        <a href="#" onclick="sair()">Sair</a>
+    </nav>
+</header>
+
+<main>
+    <div class="feed-container">
+        <p class="feed-titulo">👷 Área do Profissional</p>
+
+        <div class="feed-abas">
+            <button class="feed-aba ativa" onclick="trocarAba('chamados', this)">📋 Chamados Disponíveis</button>
+            <button class="feed-aba" onclick="trocarAba('meus-posts', this)">🏆 Meus Trabalhos</button>
+        </div>
+
+        <!-- ═══════════ ABA CHAMADOS ═══════════ -->
+        <div class="secao-aba ativa" id="aba-chamados">
+            <div class="feed-filtro">
+                <label for="filtroStatus">🔍 Filtrar:</label>
+                <select id="filtroStatus">
+                    <option value="todos">Todos os chamados</option>
+                    <option value="aberto">Aberto</option>
+                    <option value="em andamento">Em andamento</option>
+                    <option value="finalizado">Finalizado</option>
+                </select>
+                <button class="btn-filtrar" onclick="aplicarFiltro()">Filtrar</button>
+            </div>
+            <p class="feed-contador" id="feedContador"></p>
+            <div id="feedChamados">
+                <div class="feed-empty">Carregando chamados...</div>
+            </div>
+        </div>
+
+        <!-- ═══════════ ABA MEUS POSTS ═══════════ -->
+        <div class="secao-aba" id="aba-meus-posts">
+            <div class="novo-post-card">
+                <h3>📢 Publicar Trabalho Concluído</h3>
+                <input type="text" id="postTitulo"
+                       placeholder="Título do trabalho (ex: Instalação elétrica residencial)"
+                       maxlength="120">
+                <textarea id="postDescricao"
+                          placeholder="Descreva o serviço realizado, materiais usados, resultado final..."
+                          maxlength="2000"></textarea>
+                <select id="postCategoria">
+                    <option value="">Categoria</option>
+                    <option value="Elétrica">Elétrica</option>
+                    <option value="Hidráulica">Hidráulica</option>
+                    <option value="Pintura">Pintura</option>
+                    <option value="Refrigeração">Refrigeração</option>
+                    <option value="Alvenaria">Alvenaria</option>
+                    <option value="Informática">Informática</option>
+                    <option value="Jardinagem">Jardinagem</option>
+                    <option value="Outros">Outros</option>
+                </select>
+                <input type="file" id="inputFotoPost"
+                       accept="image/*" style="display:none">
+                <div class="upload-area-post" id="uploadAreaPost">
+                    📷 Clique para tirar uma foto ou escolher da galeria
+                </div>
+                <div class="preview-post-container" id="previewPostContainer">
+                    <img id="previewPostFoto" src="" alt="Preview">
+                    <button class="btn-remover-foto-post"
+                            id="btnRemoverFotoPost" title="Remover foto">✕</button>
+                </div>
+                <button class="btn-publicar" id="btnPublicar" onclick="publicarPost()">
+                    🚀 Publicar Trabalho
+                </button>
+            </div>
+            <div id="feedPosts">
+                <div class="feed-empty">Carregando seus trabalhos publicados...</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/script.js"></script>
+<script>
+    let todosChamados  = [];
+    let meusPostsCache = [];
+    let _fotoPostPreparada = null; // ✅ foto já convertida para JPEG leve, pronta para upload
+
+    function mostrarToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("visivel");
+        setTimeout(() => t.classList.remove("visivel"), 2800);
+    }
+
+    function inicialLetra(nome) {
+        return nome ? nome.charAt(0).toUpperCase() : "?";
+    }
+
+    function badgeStatus(status) {
+        if (!status) return "";
+        const s = status.toLowerCase();
+        if (s === "aberto")       return `<span class="feed-badge badge-aberto">${status}</span>`;
+        if (s === "em andamento") return `<span class="feed-badge badge-andamento">${status}</span>`;
+        return `<span class="feed-badge badge-finalizado">${status}</span>`;
+    }
+
+    function formatarData(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        return d.toLocaleDateString("pt-BR") + " às " +
+               d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function trocarAba(nome, btnClicado) {
+        document.querySelectorAll(".secao-aba").forEach(s => s.classList.remove("ativa"));
+        document.querySelectorAll(".feed-aba").forEach(b => b.classList.remove("ativa"));
+        document.getElementById("aba-" + nome).classList.add("ativa");
+        btnClicado.classList.add("ativa");
+        if (nome === "meus-posts") carregarMeusPosts();
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    //  ABA CHAMADOS
+    // ════════════════════════════════════════════════════════════════════
+    function renderizarChamados(lista) {
+        const feed     = document.getElementById("feedChamados");
+        const contador = document.getElementById("feedContador");
+        contador.textContent = lista.length + " chamado(s) encontrado(s)";
+
+        if (lista.length === 0) {
+            feed.innerHTML = `<div class="feed-empty">Nenhum chamado encontrado para este filtro.</div>`;
+            return;
+        }
+
+        feed.innerHTML = "";
+        lista.forEach(function (c) {
+            const fotoHtml = c.fotoBase64
+                ? `<img class="feed-foto" src="${c.fotoBase64}" alt="Foto do problema">`
+                : `<div class="feed-sem-foto">📷 Sem foto anexada</div>`;
+
+            const aceitoJa = c.status && c.status.toLowerCase() !== "aberto";
+
+            // ✅ Avatar: foto de perfil do cliente ou inicial (agora clicável → perfil)
+            const emailPerfil = (c.clienteEmail || "").replace(/'/g, "\\'");
+            const avatarHtml = c.clienteFoto
+                ? `<img src="${c.clienteFoto}" class="perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${emailPerfil}')" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid #e0e0e0;">`
+                : `<div class="feed-avatar perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${emailPerfil}')">${inicialLetra(c.clienteNome)}</div>`;
+
+            const card = document.createElement("div");
+            card.className = "feed-card";
+            card.id = "card-" + c.id;
+            card.innerHTML = `
+                <div class="feed-card-header">
+                    ${avatarHtml}
+                    <div class="feed-card-info">
+                        <strong class="perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${emailPerfil}')">${c.clienteNome || "Cliente"}</strong>
+                        <span>${c.clienteEmail || ""}</span>
+                    </div>
+                    ${badgeStatus(c.status)}
+                </div>
+                ${fotoHtml}
+                <div class="feed-card-body">
+                    <h3>${c.titulo}</h3>
+                    <p class="feed-descricao">${c.descricao || ""}</p>
+                    <div class="feed-meta">
+                        <span class="feed-tag">📂 ${c.categoria || "Geral"}</span>
+                        <span class="feed-tag">🔺 ${c.prioridade || "Normal"}</span>
+                    </div>
+                    <div class="feed-acoes">
+                        <button
+                            class="btn-aceitar"
+                            id="btn-aceitar-${c.id}"
+                            ${aceitoJa ? "disabled" : ""}
+                            onclick="aceitarChamado(${c.id}, this)">
+                            ${aceitoJa ? "✔ Aceito" : "✅ Aceitar Chamado"}
+                        </button>
+                        <a class="btn-contato" href="profissional-chat.html">💬 Contato</a>
+                    </div>
+                </div>
+            `;
+            feed.appendChild(card);
+        });
+    }
+
+    function aplicarFiltro() {
+        const filtro = document.getElementById("filtroStatus").value.toLowerCase();
+        if (filtro === "todos") {
+            renderizarChamados(todosChamados);
+        } else {
+            renderizarChamados(todosChamados.filter(
+                c => c.status && c.status.toLowerCase() === filtro));
+        }
+    }
+
+    async function aceitarChamado(id, btnAceitar) {
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado) return;
+
+        try {
+            const resp = await fetchAutenticado(
+                `${window.location.origin}/api/chamados/${id}/status`, {
+                method: "PUT",
+                body: JSON.stringify({
+                    status: "Em andamento",
+                    profissionalNome:  usuarioLogado.nome,
+                    profissionalEmail: usuarioLogado.email
+                })
+            });
+            if (!resp.ok) throw new Error("Erro ao aceitar chamado.");
+
+            const chamado = todosChamados.find(c => c.id === id);
+            if (chamado) chamado.status = "Em andamento";
+            btnAceitar.textContent = "✔ Aceito";
+            btnAceitar.disabled = true;
+
+            const header = document.querySelector(`#card-${id} .feed-card-header`);
+            const badgeAntigo = header.querySelector(".feed-badge");
+            if (badgeAntigo) badgeAntigo.remove();
+            header.insertAdjacentHTML("beforeend", badgeStatus("Em andamento"));
+            mostrarToast("Chamado aceito com sucesso!");
+
+        } catch (err) {
+            mostrarToast("Erro: " + err.message);
+        }
+    }
+
+    async function carregarFeed() {
+        const feedEl        = document.getElementById("feedChamados");
+        const usuarioLogado = obterUsuarioLogado();
+        const cidade = usuarioLogado && usuarioLogado.cidade
+            ? usuarioLogado.cidade.trim() : "";
+
+        try {
+            const url = cidade
+                ? `${window.location.origin}/api/chamados/cidade/${encodeURIComponent(cidade)}`
+                : `${window.location.origin}/api/chamados`;
+
+            const resp = await fetchAutenticado(url);
+            todosChamados = await resp.json();
+            todosChamados.sort((a, b) =>
+                new Date(b.dataAbertura) - new Date(a.dataAbertura));
+            renderizarChamados(todosChamados);
+
+        } catch {
+            feedEl.innerHTML = `<div class="feed-empty">Erro ao carregar chamados.</div>`;
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    //  ABA MEUS POSTS — Upload de foto
+    // ════════════════════════════════════════════════════════════════════
+    // Limite generoso para o arquivo BRUTO selecionado (será convertido/reduzido).
+    const MAX_BYTES_BRUTO = 30 * 1024 * 1024;
+
+    // ✅ Converte QUALQUER foto (inclusive HEIC do iPhone e fotos grandes da câmera)
+    //    em um JPEG redimensionado e leve. Garante que a imagem apareça em qualquer
+    //    aparelho (Android/desktop não renderizam HEIC) e fique bem abaixo de 5 MB.
+    function prepararImagemParaUpload(file, maxLado = 1600, qualidade = 0.82) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                let w = img.naturalWidth  || img.width;
+                let h = img.naturalHeight || img.height;
+                if (!w || !h) { reject(new Error("Imagem inválida.")); return; }
+                if (w > maxLado || h > maxLado) {
+                    if (w >= h) { h = Math.round(h * (maxLado / w)); w = maxLado; }
+                    else        { w = Math.round(w * (maxLado / h)); h = maxLado; }
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w; canvas.height = h;
+                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    if (!blob) { reject(new Error("Falha ao processar a imagem.")); return; }
+                    resolve(new File([blob], "foto.jpg", { type: "image/jpeg" }));
+                }, "image/jpeg", qualidade);
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error("Não foi possível ler esta imagem. Tente outra foto."));
+            };
+            img.src = url;
+        });
+    }
+
+    function inicializarUploadPost() {
+        const inputFoto  = document.getElementById("inputFotoPost");
+        const uploadArea = document.getElementById("uploadAreaPost");
+        const previewC   = document.getElementById("previewPostContainer");
+        const previewImg = document.getElementById("previewPostFoto");
+        const btnRem     = document.getElementById("btnRemoverFotoPost");
+
+        const TEXTO_AREA = "📷 Clique para tirar uma foto ou escolher da galeria";
+
+        function validarBruto(file) {
+            const tipo = (file.type || "").toLowerCase();
+            // Aceita qualquer imagem (a câmera às vezes manda "type" vazio em HEIC).
+            if (tipo !== "" && !tipo.startsWith("image/")) {
+                mostrarToast("Selecione um arquivo de imagem."); return false;
+            }
+            if (file.size > MAX_BYTES_BRUTO) {
+                mostrarToast("Imagem muito grande (máx 30 MB)."); return false;
+            }
+            return true;
+        }
+
+        function mostrarPreview(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewImg.src = e.target.result;
+                previewC.style.display   = "block";
+                uploadArea.style.display = "none";
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function processarArquivo(file) {
+            if (!file || !validarBruto(file)) { inputFoto.value = ""; return; }
+            uploadArea.textContent = "⏳ Otimizando imagem...";
+            try {
+                _fotoPostPreparada = await prepararImagemParaUpload(file);
+                mostrarPreview(_fotoPostPreparada);
+            } catch (err) {
+                _fotoPostPreparada = null;
+                inputFoto.value = "";
+                mostrarToast(err.message || "Erro ao processar imagem.");
+            } finally {
+                uploadArea.textContent = TEXTO_AREA;
+            }
+        }
+
+        uploadArea.addEventListener("click", () => inputFoto.click());
+
+        inputFoto.addEventListener("change", () => processarArquivo(inputFoto.files[0]));
+
+        btnRem.addEventListener("click", () => {
+            _fotoPostPreparada = null;
+            inputFoto.value = "";
+            previewImg.src = "";
+            previewC.style.display   = "none";
+            uploadArea.style.display = "block";
+            uploadArea.textContent   = TEXTO_AREA;
+        });
+
+        uploadArea.addEventListener("dragover", e => {
+            e.preventDefault();
+            uploadArea.classList.add("drag-over");
+        });
+        uploadArea.addEventListener("dragleave", () =>
+            uploadArea.classList.remove("drag-over"));
+        uploadArea.addEventListener("drop", e => {
+            e.preventDefault();
+            uploadArea.classList.remove("drag-over");
+            processarArquivo(e.dataTransfer.files[0]);
+        });
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    //  PUBLICAR POST
+    // ════════════════════════════════════════════════════════════════════
+    async function publicarPost() {
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado || usuarioLogado.tipoUsuario !== "profissional") {
+            mostrarToast("Você precisa estar logado como profissional.");
+            return;
+        }
+
+        const titulo    = document.getElementById("postTitulo").value.trim();
+        const descricao = document.getElementById("postDescricao").value.trim();
+        const categoria = document.getElementById("postCategoria").value;
+
+        if (!titulo)    { mostrarToast("Informe o título do trabalho."); return; }
+        if (!descricao) { mostrarToast("Descreva o trabalho realizado."); return; }
+        if (!categoria) { mostrarToast("Selecione uma categoria."); return; }
+
+        const btn = document.getElementById("btnPublicar");
+        btn.disabled    = true;
+        btn.textContent = "⏳ Publicando...";
+
+        try {
+            const resp = await fetchAutenticado(`${window.location.origin}/api/posts`, {
+                method: "POST",
+                body: JSON.stringify({
+                    profissionalNome:   usuarioLogado.nome,
+                    profissionalEmail:  usuarioLogado.email,
+                    cidadeProfissional: usuarioLogado.cidade || "",
+                    profissionalFoto:   usuarioLogado.fotoPerfil || null,
+                    titulo, descricao, categoria
+                })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            const postSalvo = await resp.json();
+
+            // ✅ foto já convertida para JPEG leve (resolve HEIC do iPhone e tamanho)
+            const arquivo = _fotoPostPreparada;
+            if (arquivo) {
+                const formData = new FormData();
+                formData.append("foto", arquivo, "foto.jpg");
+                const fotoResp = await fetchAutenticado(
+                    `${window.location.origin}/api/posts/${postSalvo.id}/foto`, {
+                    method: "POST",
+                    body: formData
+                });
+                if (!fotoResp.ok) {
+                    mostrarToast("Post criado, mas erro ao enviar foto: " + (await fotoResp.text()));
+                }
+            }
+
+            _fotoPostPreparada = null;
+            document.getElementById("postTitulo").value    = "";
+            document.getElementById("postDescricao").value = "";
+            document.getElementById("postCategoria").value = "";
+            document.getElementById("inputFotoPost").value = "";
+            document.getElementById("previewPostContainer").style.display = "none";
+            document.getElementById("uploadAreaPost").style.display       = "block";
+
+            mostrarToast("✅ Trabalho publicado com sucesso!");
+            await carregarMeusPosts();
+
+        } catch (err) {
+            mostrarToast("Erro: " + err.message);
+        } finally {
+            btn.disabled    = false;
+            btn.textContent = "🚀 Publicar Trabalho";
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    //  CARREGAR E RENDERIZAR POSTS DO PROFISSIONAL
+    // ════════════════════════════════════════════════════════════════════
+    async function carregarMeusPosts() {
+        const feedPosts     = document.getElementById("feedPosts");
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado) return;
+
+        feedPosts.innerHTML = `<div class="feed-empty">Carregando...</div>`;
+
+        try {
+            const resp = await fetchAutenticado(
+                `${window.location.origin}/api/posts/profissional/${usuarioLogado.email}`);
+            meusPostsCache = await resp.json();
+            meusPostsCache.sort((a, b) =>
+                new Date(b.dataPublicacao) - new Date(a.dataPublicacao));
+            renderizarMeusPosts(meusPostsCache);
+        } catch {
+            feedPosts.innerHTML =
+                `<div class="feed-empty">Erro ao carregar trabalhos publicados.</div>`;
+        }
+    }
+
+    function renderizarMeusPosts(lista) {
+        const feedPosts = document.getElementById("feedPosts");
+
+        if (lista.length === 0) {
+            feedPosts.innerHTML = `<div class="feed-empty">Você ainda não publicou nenhum trabalho.<br>Use o formulário acima para compartilhar seu primeiro trabalho! 🎉</div>`;
+            return;
+        }
+
+        feedPosts.innerHTML = "";
+        lista.forEach(function (p) {
+            const fotoHtml = p.fotoBase64
+                ? `<img class="feed-foto" src="${p.fotoBase64}" alt="Foto do trabalho">`
+                : `<div class="feed-sem-foto">📷 Sem foto</div>`;
+
+            const totalComentarios = p.comentarios ? p.comentarios.length : 0;
+            const totalCurtidas    = p.curtidas && p.curtidas !== ""
+                ? p.curtidas.split(",").filter(e => e.trim() !== "").length : 0;
+
+            // ✅ Avatar: foto de perfil do profissional ou inicial
+            const avatarHtml = p.profissionalFoto
+                ? `<img src="${p.profissionalFoto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid #e0e0e0;">`
+                : `<div class="post-avatar">${inicialLetra(p.profissionalNome)}</div>`;
+
+            const card = document.createElement("div");
+            card.className = "post-card";
+            card.innerHTML = `
+                <div class="post-card-header">
+                    ${avatarHtml}
+                    <div class="feed-card-info">
+                        <strong>${p.profissionalNome}</strong>
+                        <span>${formatarData(p.dataPublicacao)}</span>
+                    </div>
+                    <span class="post-badge">✅ Concluído</span>
+                </div>
+                ${fotoHtml}
+                <div class="post-card-body">
+                    <h3>${p.titulo}</h3>
+                    <p class="feed-descricao">${p.descricao || ""}</p>
+                    <div class="feed-meta">
+                        <span class="feed-tag">📂 ${p.categoria || "Geral"}</span>
+                    </div>
+                </div>
+                <div class="post-stats">
+                    <span>❤️ ${totalCurtidas} curtida(s)</span>
+                    <button class="btn-toggle-coments" onclick="toggleComentariosPost(${p.id})">
+                        💬 ${totalComentarios} comentário(s)
+                    </button>
+                    <button class="btn-excluir-post"
+                            onclick="excluirPost(${p.id})">🗑 Excluir</button>
+                </div>
+                <div class="post-comentarios-prof" id="pcoments-${p.id}">
+                    ${renderizarComentariosProfissional(p.comentarios || [])}
+                </div>
+            `;
+            feedPosts.appendChild(card);
+        });
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    //  ✅ NOVO: COMENTÁRIOS — RENDER + CURTIR + RESPONDER (PROFISSIONAL)
+    // ════════════════════════════════════════════════════════════════════
+
+    // Abre/fecha a seção de comentários de um post
+    function toggleComentariosPost(postId) {
+        const sec = document.getElementById("pcoments-" + postId);
+        if (sec) sec.classList.toggle("aberto");
+    }
+
+    // Monta o HTML da lista de comentários
+    function renderizarComentariosProfissional(lista) {
+        if (!lista || lista.length === 0) {
+            return `<p class="pcoment-vazio">Nenhum comentário ainda.</p>`;
+        }
+        const ordenada = [...lista].sort((a, b) =>
+            new Date(a.dataComentario) - new Date(b.dataComentario));
+        return ordenada.map(htmlComentarioProfissional).join("");
+    }
+
+    // Monta o HTML de UM comentário (com botões de curtir/responder)
+    function htmlComentarioProfissional(c) {
+        const curtido     = !!c.curtidoPeloProfissional;
+        const temResposta = c.respostaProfissional && c.respostaProfissional.trim() !== "";
+
+        return `
+          <div class="pcoment-item" id="coment-block-${c.id}">
+            <div class="comentario-avatar">${inicialLetra(c.autorNome)}</div>
+            <div style="flex:1;">
+              <div class="comentario-balao">
+                <strong>${c.autorNome || "Usuário"}</strong>
+                <p>${c.texto}</p>
+              </div>
+              <div class="comentario-data">${formatarData(c.dataComentario)}</div>
+
+              <div class="pcoment-acoes">
+                <button class="btn-curtir-coment ${curtido ? "curtido" : ""}"
+                        onclick="curtirComentario(${c.id}, this)">
+                    ${curtido ? "❤️ Curtido" : "🤍 Curtir"}
+                </button>
+                ${temResposta ? "" : `
+                <button class="btn-responder-coment" onclick="abrirRespostaComentario(${c.id})">
+                    ↩ Responder
+                </button>`}
+              </div>
+
+              ${temResposta ? `
+              <div class="resposta-profissional">
+                <strong>↳ ${c.respostaProfissionalNome || "Você"} · profissional</strong>
+                <p>${c.respostaProfissional}</p>
+                <span class="resposta-data">${formatarData(c.dataResposta)}</span>
+                <button class="btn-remover-resposta"
+                        onclick="removerRespostaComentario(${c.id})">Remover resposta</button>
+              </div>` : ""}
+
+              <div class="resposta-form" id="resp-form-${c.id}">
+                <input type="text" id="resp-input-${c.id}"
+                       placeholder="Escreva uma resposta..." maxlength="500"
+                       onkeydown="if(event.key==='Enter') responderComentario(${c.id})">
+                <button onclick="responderComentario(${c.id})">Enviar</button>
+              </div>
+            </div>
+          </div>
+        `;
+    }
+
+    // Localiza um comentário dentro do cache de posts
+    function acharComentarioNoCache(comentarioId) {
+        for (const p of meusPostsCache) {
+            if (!p.comentarios) continue;
+            const c = p.comentarios.find(x => x.id === comentarioId);
+            if (c) return c;
+        }
+        return null;
+    }
+
+    // Substitui o bloco de UM comentário no DOM (sem recarregar tudo)
+    function atualizarBlocoComentario(c) {
+        const bloco = document.getElementById("coment-block-" + c.id);
+        if (bloco) bloco.outerHTML = htmlComentarioProfissional(c);
+    }
+
+    // Abre o campo de resposta de um comentário
+    function abrirRespostaComentario(comentarioId) {
+        const form = document.getElementById("resp-form-" + comentarioId);
+        if (form) {
+            form.style.display = "flex";
+            const inp = document.getElementById("resp-input-" + comentarioId);
+            if (inp) inp.focus();
+        }
+    }
+
+    // Curte / descurte um comentário
+    async function curtirComentario(comentarioId, btnEl) {
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado) return;
+
+        btnEl.disabled = true;
+        try {
+            const resp = await fetchAutenticado(
+                `${window.location.origin}/api/posts/comentarios/${comentarioId}/curtir`, {
+                method: "POST",
+                body: JSON.stringify({ emailProfissional: usuarioLogado.email })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            const dados = await resp.json();
+
+            const c = acharComentarioNoCache(comentarioId);
+            if (c) {
+                c.curtidoPeloProfissional = dados.curtidoPeloProfissional;
+                atualizarBlocoComentario(c); // recria o bloco (botão volta habilitado)
+            }
+        } catch (err) {
+            mostrarToast("Erro ao curtir: " + err.message);
+            btnEl.disabled = false;
+        }
+    }
+
+    // Envia (ou atualiza) a resposta do profissional
+    async function responderComentario(comentarioId) {
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado) return;
+
+        const inp   = document.getElementById("resp-input-" + comentarioId);
+        const texto = inp ? inp.value.trim() : "";
+        if (!texto) { mostrarToast("Escreva uma resposta."); return; }
+
+        try {
+            const resp = await fetchAutenticado(
+                `${window.location.origin}/api/posts/comentarios/${comentarioId}/responder`, {
+                method: "POST",
+                body: JSON.stringify({
+                    emailProfissional: usuarioLogado.email,
+                    nomeProfissional:  usuarioLogado.nome,
+                    texto
+                })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            const atualizado = await resp.json();
+
+            const c = acharComentarioNoCache(comentarioId);
+            if (c) {
+                c.respostaProfissional     = atualizado.respostaProfissional;
+                c.respostaProfissionalNome = atualizado.respostaProfissionalNome;
+                c.dataResposta             = atualizado.dataResposta;
+                atualizarBlocoComentario(c);
+            }
+            mostrarToast("✅ Resposta enviada!");
+        } catch (err) {
+            mostrarToast("Erro ao responder: " + err.message);
+        }
+    }
+
+    // Remove a resposta do profissional
+    async function removerRespostaComentario(comentarioId) {
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado) return;
+        if (!confirm("Remover sua resposta a este comentário?")) return;
+
+        try {
+            const resp = await fetchAutenticado(
+                `${window.location.origin}/api/posts/comentarios/${comentarioId}/resposta`, {
+                method: "DELETE",
+                body: JSON.stringify({ emailProfissional: usuarioLogado.email })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            const atualizado = await resp.json();
+
+            const c = acharComentarioNoCache(comentarioId);
+            if (c) {
+                c.respostaProfissional     = atualizado.respostaProfissional;
+                c.respostaProfissionalNome = atualizado.respostaProfissionalNome;
+                c.dataResposta             = atualizado.dataResposta;
+                atualizarBlocoComentario(c);
+            }
+            mostrarToast("Resposta removida.");
+        } catch (err) {
+            mostrarToast("Erro: " + err.message);
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    //  EXCLUIR POST
+    // ════════════════════════════════════════════════════════════════════
+    async function excluirPost(postId) {
+        if (!confirm("Tem certeza que deseja excluir este post?")) return;
+        const usuarioLogado = obterUsuarioLogado();
+        if (!usuarioLogado) return;
+
+        try {
+            const resp = await fetchAutenticado(
+                `${window.location.origin}/api/posts/${postId}`, {
+                method: "DELETE",
+                body: JSON.stringify({ emailProfissional: usuarioLogado.email })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            mostrarToast("Post excluído.");
+            await carregarMeusPosts();
+        } catch (err) {
+            mostrarToast("Erro: " + err.message);
+        }
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────
+    document.addEventListener("DOMContentLoaded", function () {
+        verificarTipoUsuario("profissional");
+        carregarFeed();
+        inicializarUploadPost();
+        document.getElementById("filtroStatus").addEventListener("change", aplicarFiltro);
+    });
+</script>
+<script src="js/menu.js"></script>
+<aside class="ad-rail left"  id="adRailLeft"></aside>
+    <aside class="ad-rail right" id="adRailRight"></aside>
+
+    <script>
+        async function carregarAnuncios(publico) {
+            const mapa = { esquerda: "adRailLeft", direita: "adRailRight" };
+            for (const pos of ["esquerda", "direita"]) {
+                const rail = document.getElementById(mapa[pos]);
+                if (!rail) continue;
+                try {
+                    const url = `${window.location.origin}/api/anuncios/ativos?posicao=${pos}&publico=${publico}`;
+                    const resp = await fetchAutenticado(url);
+                    if (!resp || !resp.ok) continue;
+                    const lista = await resp.json();
+                    rail.innerHTML = "";
+                    lista.forEach(a => {
+                        const card = document.createElement("div"); card.className = "ad-card";
+                        const lbl = document.createElement("div"); lbl.className = "ad-label"; lbl.textContent = "Publicidade";
+                        card.appendChild(lbl);
+                        const img = document.createElement("img"); img.src = a.imagemBase64; img.alt = a.titulo || "Anúncio";
+                        if (a.linkDestino) {
+                            const link = document.createElement("a"); link.href = a.linkDestino; link.target = "_blank"; link.rel = "noopener";
+                            link.appendChild(img); card.appendChild(link);
+                        } else { card.appendChild(img); }
+                        rail.appendChild(card);
+                    });
+                } catch (e) { /* silencioso */ }
+            }
+        }
+        document.addEventListener("DOMContentLoaded", () => carregarAnuncios("cliente"));
+    </script>
+</body>
+</html>

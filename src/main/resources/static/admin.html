@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="js/auth-guard.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle - SysManutenção</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body { background: #f0f2f5; }
+        ::selection { background: #2c3e50; color: #fff; }
+        ::-moz-selection { background: #2c3e50; color: #fff; }
+        .admin-topo { background: #2c3e50; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 12px 22px; }
+        .admin-topo h1 { font-size: 1.1rem; margin: 0; color: #fff; }
+        .admin-topo .sair-btn { background: #e74c3c; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+        .painel-abas { display: flex; flex-wrap: wrap; gap: 6px; background: #fff; padding: 10px 16px; border-bottom: 1px solid #e0e0e0; }
+        .painel-aba { background: #ecf0f1; border: none; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: #555; }
+        .painel-aba.ativa { background: #2c3e50; color: #fff; }
+        .painel-secao { display: none; padding: 22px; }
+        .painel-secao.ativa { display: block; }
+        .painel-secao h2 { margin-top: 0; color: #2c3e50; font-size: 1.15rem; }
+        .tabela { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.82rem; }
+        .tabela th, .tabela td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left; }
+        .tabela th { background: #f7f9fb; color: #2c3e50; }
+        .tabela tr:hover { background: #fafcfe; }
+        .ua { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #888; }
+        .tag { padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; }
+        .tag-cliente { background: #d6eaf8; color: #2471a3; }
+        .tag-profissional { background: #d5f5e3; color: #1e8449; }
+        .tag-admin { background: #fdebd0; color: #b9770e; }
+        .status-ativo { color: #1e8449; font-weight: 600; }
+        .status-bloqueado { color: #c0392b; font-weight: 600; }
+        .btn-mini { border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.74rem; font-weight: 600; margin: 2px; color: #fff; }
+        .btn-vermelho { background: #e74c3c; }
+        .btn-amarelo { background: #f39c12; }
+        .btn-verde { background: #27ae60; }
+        .vazio { color: #999; padding: 16px; text-align: center; }
+        .painel-conversas-wrap { display: flex; gap: 18px; align-items: flex-start; }
+        #listaConversas { flex: 0 0 320px; max-height: 70vh; overflow-y: auto; }
+        #detalheConversa { flex: 1; }
+        .conversa-item { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; font-size: 0.82rem; }
+        .conversa-item:hover { border-color: #2c3e50; }
+        .conversa-meta { color: #888; font-size: 0.72rem; margin-top: 3px; }
+        .conversa-header { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 14px; border-radius: 8px; margin-bottom: 10px; }
+        .msgs { display: flex; flex-direction: column; gap: 6px; }
+        .msg-linha { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 8px 12px; font-size: 0.84rem; }
+        .msg-de { font-weight: 600; color: #2c3e50; margin-right: 4px; }
+        .msg-data { color: #aaa; font-size: 0.7rem; margin-left: 8px; }
+        .post-card-admin { display: flex; gap: 14px; background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .post-thumb { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; }
+        .post-info { flex: 1; }
+        .post-topo { display: flex; justify-content: space-between; align-items: center; }
+        .post-autor { color: #777; font-size: 0.76rem; margin: 3px 0; }
+        .post-desc { font-size: 0.85rem; margin: 6px 0; }
+        .post-meta { color: #999; font-size: 0.72rem; }
+        .post-comentarios { margin-top: 8px; border-top: 1px dashed #eee; padding-top: 6px; font-size: 0.8rem; }
+        .coment-linha { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; }
+        .form-anuncio { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 16px; margin-bottom: 20px; display: grid; gap: 10px; max-width: 520px; }
+        .form-anuncio input, .form-anuncio select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.85rem; }
+        .form-anuncio button { background: #2c3e50; color: #fff; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .anuncios-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+        .anuncio-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; }
+        .anuncio-card.inativo { opacity: 0.55; }
+        .anuncio-card img { width: 100%; height: 130px; object-fit: cover; }
+        .anuncio-info { padding: 10px; font-size: 0.8rem; }
+        .anuncio-meta { color: #777; font-size: 0.72rem; margin-top: 3px; }
+        .anuncio-acoes { margin-top: 8px; }
+        .filtros-barra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+        .filtro-input { flex: 1; min-width: 180px; max-width: 320px; padding: 8px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 0.85rem; }
+        .filtro-input:focus { outline: none; border-color: #2c3e50; box-shadow: 0 0 0 2px rgba(44,62,80,0.12); }
+        .btn-limpar { background: #ecf0f1; color: #555; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+        .btn-limpar:hover { background: #dde4e6; }
+        .acessos-resumo { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+        .resumo-card { background: #fff; border: 1px solid #e0e0e0; border-left: 4px solid #2c3e50; border-radius: 10px; padding: 12px 18px; min-width: 140px; }
+        .resumo-card .num { font-size: 1.6rem; font-weight: 700; color: #2c3e50; line-height: 1; }
+        .resumo-card .rotulo { font-size: 0.74rem; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+        .resumo-card.destaque { border-left-color: #27ae60; }
+        .resumo-card.destaque .num { color: #1e8449; }
+        .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2c3e50; color: #fff; padding: 12px 22px; border-radius: 8px; font-size: 0.88rem; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 999; }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <header class="admin-topo">
+        <h1>🛠️ Painel de Controle — SysManutenção</h1>
+        <div>
+            <span style="font-size:0.85rem;margin-right:14px;">👤 <span id="adminNome">Administrador</span></span>
+            <button class="sair-btn" onclick="sairAdmin()">Sair</button>
+        </div>
+    </header>
+
+    <nav class="painel-abas">
+        <button class="painel-aba" data-aba="acessos"   onclick="abrirAba('acessos')">📍 Acessos</button>
+        <button class="painel-aba" data-aba="usuarios"  onclick="abrirAba('usuarios')">👥 Usuários</button>
+        <button class="painel-aba" data-aba="conversas" onclick="abrirAba('conversas')">💬 Conversas</button>
+        <button class="painel-aba" data-aba="posts"     onclick="abrirAba('posts')">🏆 Posts</button>
+        <button class="painel-aba" data-aba="anuncios"  onclick="abrirAba('anuncios')">📢 Anúncios</button>
+    </nav>
+
+    <section class="painel-secao" id="secao-acessos">
+        <h2>Registros de Acesso</h2>
+        <p style="color:#777;font-size:0.82rem;">Todos os logins, com dados completos de quem acessou e de qual região.</p>
+        <div class="acessos-resumo" id="acessosResumo"></div>
+        <div class="filtros-barra">
+            <input type="text" id="filtroAcessoNome" class="filtro-input" placeholder="🔍 Filtrar por nome..." oninput="renderAcessos()">
+            <input type="text" id="filtroAcessoRegiao" class="filtro-input" placeholder="📍 Filtrar por cidade / região / país..." oninput="renderAcessos()">
+            <button class="btn-limpar" onclick="limparFiltrosAcessos()">Limpar filtros</button>
+        </div>
+        <div id="listaAcessos"></div>
+    </section>
+
+    <section class="painel-secao" id="secao-usuarios">
+        <h2>Usuários</h2>
+        <p style="color:#777;font-size:0.82rem;">Bloqueie, desbloqueie ou exclua usuários.</p>
+        <div class="filtros-barra">
+            <input type="text" id="filtroUsuarioNome" class="filtro-input" placeholder="🔍 Filtrar por nome..." oninput="renderUsuarios()">
+            <button class="btn-limpar" onclick="limparFiltroUsuarios()">Limpar filtro</button>
+        </div>
+        <div id="listaUsuarios"></div>
+    </section>
+
+    <section class="painel-secao" id="secao-conversas">
+        <h2>Conversas</h2>
+        <p style="color:#777;font-size:0.82rem;">Clique numa conversa para ver as mensagens e apagar o que for indevido.</p>
+        <div class="filtros-barra">
+            <input type="text" id="filtroConversaEmail" class="filtro-input" placeholder="🔍 Buscar por e-mail..." oninput="renderConversas()">
+            <button class="btn-limpar" onclick="limparFiltroConversas()">Limpar busca</button>
+        </div>
+        <div class="painel-conversas-wrap">
+            <div id="listaConversas"></div>
+            <div id="detalheConversa"></div>
+        </div>
+    </section>
+
+    <section class="painel-secao" id="secao-posts">
+        <h2>Posts dos Profissionais</h2>
+        <p style="color:#777;font-size:0.82rem;">Exclua posts ou comentários indevidos.</p>
+        <div id="listaPosts"></div>
+    </section>
+
+    <section class="painel-secao" id="secao-anuncios">
+        <h2>Anúncios</h2>
+        <form class="form-anuncio" id="formAnuncio" onsubmit="criarAnuncio(event)">
+            <input type="text" id="anTitulo" placeholder="Título do anúncio" required>
+            <input type="url"  id="anLink"   placeholder="Link de destino (opcional)">
+            <select id="anPosicao">
+                <option value="esquerda">Lateral esquerda</option>
+                <option value="direita">Lateral direita</option>
+            </select>
+            <select id="anPublico">
+                <option value="ambos">Ambos (cliente e profissional)</option>
+                <option value="cliente">Somente clientes</option>
+                <option value="profissional">Somente profissionais</option>
+            </select>
+            <input type="file" id="anImagem" accept="image/jpeg,image/png,image/webp" required>
+            <button type="submit">📤 Publicar anúncio</button>
+        </form>
+        <div id="listaAnuncios"></div>
+    </section>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>

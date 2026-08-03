@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="js/auth-guard.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chamados - Profissional</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.ativo { display: flex; }
+        .modal-box {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 90vh;
+            text-align: center;
+            position: relative;
+        }
+        .modal-box img {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+        .modal-box p { margin-top: 10px; font-size: 0.85rem; color: #666; }
+        .modal-fechar {
+            position: absolute;
+            top: 10px; right: 14px;
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: #333;
+        }
+        .modal-fechar:hover { color: #c0392b; }
+        .btn-foto {
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .btn-foto:hover { background: #357abd; }
+        .sem-foto { font-size: 0.8rem; color: #aaa; }
+
+        /* ── Coluna descrição ── */
+        .descricao-cell {
+            max-width: 220px;
+            white-space: normal;
+            word-break: break-word;
+            font-size: 0.82rem;
+            color: #555;
+            line-height: 1.45;
+        }
+
+        .info-vazia {
+            text-align: center;
+            padding: 30px;
+            color: #aaa;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="topo">
+        <h1>SysManutenção - Profissional</h1>
+        <nav>
+            <a href="profissional-dashboard.html">Início</a>
+            <a href="profissional-chamados.html">Chamados</a>
+            <a href="profissional-chat.html">Mensagens</a>
+            <a href="perfil.html">Perfil</a>
+            <a href="#" onclick="sair()">Sair</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="card">
+            <h2>Meus Atendimentos</h2>
+            <p class="subtitulo">Chamados que você aceitou. Acompanhe e finalize seus atendimentos.</p>
+
+            <div class="filtro">
+                <div>
+                    <label for="filtroProfissional">Filtrar por status</label>
+                    <select id="filtroProfissional">
+                        <option value="todos">Todos</option>
+                        <option value="em andamento">Em andamento</option>
+                        <option value="finalizado">Finalizado</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="button" onclick="aplicarFiltroTabela()">Filtrar</button>
+                </div>
+            </div>
+
+            <div class="tabela-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Título</th>
+                            <th>Descrição</th>
+                            <th>Cliente</th>
+                            <th>Status</th>
+                            <th>Foto</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaProfissional">
+                        <tr>
+                            <td colspan="7">Carregando...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal foto -->
+    <div class="modal-overlay" id="modalFoto">
+        <div class="modal-box">
+            <button class="modal-fechar" onclick="fecharModal()">✕</button>
+            <img id="modalImagem" src="" alt="Foto do problema">
+            <p id="modalNomeFoto"></p>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        let meusAtendimentos = [];
+
+        function abrirModal(fotoBase64, fotoNome) {
+            document.getElementById("modalImagem").src = fotoBase64;
+            document.getElementById("modalNomeFoto").textContent = fotoNome || "";
+            document.getElementById("modalFoto").classList.add("ativo");
+        }
+
+        function fecharModal() {
+            document.getElementById("modalFoto").classList.remove("ativo");
+            document.getElementById("modalImagem").src = "";
+        }
+
+        document.getElementById("modalFoto").addEventListener("click", function(e) {
+            if (e.target === this) fecharModal();
+        });
+
+        function renderizarTabela(lista) {
+            const tabela = document.getElementById("tabelaProfissional");
+
+            if (lista.length === 0) {
+                tabela.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="info-vazia">
+                                Nenhum atendimento encontrado para este filtro.
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tabela.innerHTML = "";
+
+            lista.forEach(function(chamado) {
+                const colFoto = chamado.fotoBase64
+                    ? `<button class="btn-foto" onclick='abrirModal(${JSON.stringify(chamado.fotoBase64)}, ${JSON.stringify(chamado.fotoNome)})'>📷 Ver foto</button>`
+                    : `<span class="sem-foto">Sem foto</span>`;
+
+                tabela.innerHTML += `
+                    <tr>
+                        <td>${chamado.id}</td>
+                        <td>${chamado.titulo}</td>
+                        <td class="descricao-cell">${chamado.descricao || "—"}</td>
+                        <td>${chamado.clienteNome}</td>
+                        <td>${chamado.status}</td>
+                        <td>${colFoto}</td>
+                        <td>
+                            <button onclick="atualizarStatusChamado(${chamado.id}, 'Finalizado')">Finalizar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function aplicarFiltroTabela() {
+            const filtro = document.getElementById("filtroProfissional").value.toLowerCase();
+
+            if (filtro === "todos") {
+                renderizarTabela(meusAtendimentos);
+            } else {
+                const filtrados = meusAtendimentos.filter(function(c) {
+                    return c.status && c.status.toLowerCase() === filtro;
+                });
+                renderizarTabela(filtrados);
+            }
+        }
+
+        async function carregarMeusAtendimentos() {
+            const usuarioLogado = obterUsuarioLogado();
+            if (!usuarioLogado) return;
+
+            try {
+                const resp = await fetchAutenticado(`${window.location.origin}/api/chamados`);
+                const todos = await resp.json();
+
+                // Filtra apenas os chamados aceitos por este profissional
+                meusAtendimentos = todos.filter(function(c) {
+                    return c.profissionalEmail === usuarioLogado.email
+                        && c.status
+                        && c.status.toLowerCase() !== "aberto";
+                });
+
+                renderizarTabela(meusAtendimentos);
+
+            } catch (err) {
+                document.getElementById("tabelaProfissional").innerHTML =
+                    `<tr><td colspan="7">Erro ao carregar atendimentos.</td></tr>`;
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            carregarMeusAtendimentos();
+            document.getElementById("filtroProfissional").addEventListener("change", aplicarFiltroTabela);
+        });
+    </script>
+    <script src="js/menu.js"></script>
+</body>
+</html>

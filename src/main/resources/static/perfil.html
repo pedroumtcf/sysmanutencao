@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="js/auth-guard.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Perfil — SysManutenção</title>
+    <link rel="stylesheet" href="css/Style.css">
+    <style>
+        body { background: #f0f2f5; }
+
+        .perfil-container {
+            max-width: 520px;
+            margin: 36px auto;
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid #dbdbdb;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+            padding: 32px 28px 28px;
+        }
+
+        .perfil-titulo {
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 28px;
+        }
+
+        .perfil-avatar-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .perfil-avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4a90e2, #27ae60);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: bold;
+            overflow: hidden;
+            border: 3px solid #e0e0e0;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+
+        .perfil-avatar.editavel {
+            cursor: pointer;
+            border-color: #4a90e2;
+        }
+        .perfil-avatar.editavel:hover { transform: scale(1.04); }
+
+        .perfil-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .perfil-avatar-hint {
+            font-size: 0.78rem;
+            color: #aaa;
+            display: none;
+        }
+        .perfil-avatar-hint.visivel { display: block; }
+
+        .perfil-form label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 4px;
+            margin-top: 14px;
+        }
+
+        .perfil-form input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.93rem;
+            color: #222;
+            box-sizing: border-box;
+            background: #f8f8f8;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .perfil-form input:not(:disabled) {
+            background: #fff;
+            border-color: #4a90e2;
+        }
+
+        .perfil-form input:focus {
+            outline: none;
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 2px rgba(74,144,226,0.15);
+        }
+
+        .perfil-form input[disabled] {
+            background: #f5f5f5;
+            color: #666;
+            cursor: default;
+        }
+
+        .perfil-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .btn-alterar {
+            flex: 1;
+            padding: 12px;
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-alterar:hover { background: #357abd; }
+
+        .btn-salvar {
+            flex: 1;
+            padding: 12px;
+            background: #27ae60;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: none;
+        }
+        .btn-salvar:hover { background: #1e8449; }
+        .btn-salvar:disabled { background: #aaa; cursor: default; }
+
+        .btn-cancelar {
+            flex: 0 0 auto;
+            padding: 12px 18px;
+            background: #f0f0f0;
+            color: #555;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: none;
+        }
+        .btn-cancelar:hover { background: #e0e0e0; }
+
+        #msgPerfil {
+            margin-top: 12px;
+            font-size: 0.88rem;
+            text-align: center;
+            min-height: 20px;
+        }
+        #msgPerfil.sucesso { color: #27ae60; }
+        #msgPerfil.erro    { color: #e74c3c; }
+
+        .perfil-sep {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #bbb;
+            font-size: 0.8rem;
+            margin: 24px 0 0;
+        }
+        .perfil-sep::before, .perfil-sep::after {
+            content: ""; flex: 1; height: 1px; background: #e8e8e8;
+        }
+
+        .btn-trocar-senha {
+            width: 100%;
+            margin-top: 12px;
+            padding: 10px;
+            background: transparent;
+            color: #4a90e2;
+            border: 1px solid #4a90e2;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .btn-trocar-senha:hover { background: #4a90e2; color: #fff; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.ativo { display: flex; }
+
+        .modal-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 28px 24px;
+            width: 92%;
+            max-width: 380px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+        }
+        .modal-box h3 { margin: 0 0 18px; font-size: 1.05rem; color: #333; }
+        .modal-box label {
+            display: block; font-size: 0.82rem; font-weight: 600;
+            color: #555; margin-bottom: 4px; margin-top: 12px;
+        }
+        .modal-box input {
+            width: 100%; padding: 9px 11px;
+            border: 1px solid #dbdbdb; border-radius: 7px;
+            font-size: 0.9rem; box-sizing: border-box;
+        }
+        .modal-box input:focus { outline: none; border-color: #4a90e2; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-btns button {
+            flex: 1; padding: 10px; border-radius: 7px;
+            font-size: 0.9rem; cursor: pointer; border: none; font-weight: 600;
+        }
+        .btn-confirmar-senha { background: #4a90e2; color: #fff; }
+        .btn-confirmar-senha:hover { background: #357abd; }
+        .btn-cancelar-modal { background: #f0f0f0; color: #555; }
+
+        #msgSenha {
+            margin-top: 10px; font-size: 0.82rem;
+            text-align: center; min-height: 18px;
+        }
+        #msgSenha.sucesso { color: #27ae60; }
+        #msgSenha.erro    { color: #e74c3c; }
+
+        .perfil-loading {
+            text-align: center;
+            color: #888;
+            font-size: 0.9rem;
+            padding: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header class="topo dashboard-topo">
+    <h1>SysManutenção</h1>
+    <nav id="navPerfil"></nav>
+</header>
+
+<div class="perfil-container">
+    <p class="perfil-titulo">👤 Meu Perfil</p>
+
+    <div class="perfil-avatar-wrap">
+        <div class="perfil-avatar" id="avatarPreview">
+            <span id="avatarLetra">?</span>
+        </div>
+        <span class="perfil-avatar-hint" id="avatarHint">📷 Clique na foto para alterar</span>
+        <input type="file" id="inputFotoPerfil"
+               accept="image/jpeg,image/png,image/webp" style="display:none">
+    </div>
+
+    <div id="perfilLoading" class="perfil-loading">⏳ Carregando seus dados...</div>
+
+    <form class="perfil-form" id="formPerfil"
+          onsubmit="salvarPerfil(event)" style="display:none">
+
+        <label>Nome completo</label>
+        <input type="text" id="perfilNome" disabled>
+
+        <label>E-mail (não pode ser alterado)</label>
+        <input type="email" id="perfilEmail" disabled>
+
+        <label>Telefone</label>
+        <input type="text" id="perfilTelefone" disabled>
+
+        <label>Endereço</label>
+        <input type="text" id="perfilEndereco" disabled>
+
+        <label>Cidade</label>
+        <input type="text" id="perfilCidade" disabled>
+
+        <div class="perfil-btns">
+            <button type="button" class="btn-alterar"
+                    id="btnAlterar" onclick="ativarEdicao()">
+                ✏️ Alterar
+            </button>
+            <button type="submit" class="btn-salvar" id="btnSalvar">
+                💾 Salvar alterações
+            </button>
+            <button type="button" class="btn-cancelar"
+                    id="btnCancelar" onclick="cancelarEdicao()">
+                Cancelar
+            </button>
+        </div>
+
+        <p id="msgPerfil"></p>
+    </form>
+
+    <div class="perfil-sep">Segurança</div>
+    <button class="btn-trocar-senha" onclick="abrirModalSenha()">
+        🔒 Alterar senha
+    </button>
+</div>
+
+<!-- Modal troca de senha -->
+<div class="modal-overlay" id="modalSenha">
+    <div class="modal-box">
+        <h3>🔒 Alterar senha</h3>
+        <label>Senha atual</label>
+        <input type="password" id="senhaAtual" placeholder="Senha atual">
+        <label>Nova senha</label>
+        <input type="password" id="senhaNova" placeholder="Mínimo 6 caracteres">
+        <label>Confirmar nova senha</label>
+        <input type="password" id="senhaConfirm" placeholder="Repita a nova senha">
+        <p id="msgSenha"></p>
+        <div class="modal-btns">
+            <button class="btn-cancelar-modal" onclick="fecharModalSenha()">Cancelar</button>
+            <button class="btn-confirmar-senha" onclick="confirmarTrocaSenha()">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/script.js"></script>
+<script src="js/menu.js"></script>
+<script>
+
+let _snapshot      = {};
+let _fotoBase64Nova = null;
+
+// ── Nav conforme tipo de usuário ──────────────────────────────────────────
+(function () {
+    const u = obterUsuarioLogado();
+    if (!u) return;
+    const nav = document.getElementById("navPerfil");
+    if (u.tipoUsuario === "cliente") {
+        nav.innerHTML = `
+            <a href="cliente-dashboard.html">Início</a>
+            <a href="cliente-abrir-chamado.html">Abrir Chamado</a>
+            <a href="cliente-meus-chamados.html">Meus Chamados</a>
+            <a href="cliente-chat.html">Mensagens</a>
+            <a href="perfil.html" class="nav-ativo">Perfil</a>
+            <a href="#" onclick="sair()">Sair</a>`;
+    } else {
+        nav.innerHTML = `
+            <a href="profissional-dashboard.html">Início</a>
+            <a href="profissional-chamados.html">Chamados</a>
+            <a href="profissional-chat.html">Mensagens</a>
+            <a href="perfil.html" class="nav-ativo">Perfil</a>
+            <a href="#" onclick="sair()">Sair</a>`;
+    }
+})();
+
+// ── DOMContentLoaded ──────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", async function () {
+    await carregarDadosPerfil();
+
+    document.getElementById("inputFotoPerfil").addEventListener("change", function () {
+        const file = this.files[0];
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            mostrarMsg("A foto deve ter no máximo 5 MB.", "erro");
+            this.value = "";
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            _fotoBase64Nova = e.target.result;
+            document.getElementById("avatarPreview").innerHTML =
+                `<img src="${e.target.result}" alt="Foto de perfil">`;
+        };
+        reader.readAsDataURL(file);
+    });
+});
+
+// ── Carrega dados do backend ──────────────────────────────────────────────
+async function carregarDadosPerfil() {
+    const loading = document.getElementById("perfilLoading");
+    const form    = document.getElementById("formPerfil");
+
+    try {
+        const resp = await fetchAutenticado(
+            window.location.origin + "/api/usuarios/me"
+        );
+
+        if (!resp || !resp.ok) {
+            loading.textContent = "❌ Erro ao carregar dados. Tente recarregar a página.";
+            return;
+        }
+
+        const u = await resp.json();
+
+        document.getElementById("perfilNome").value     = u.nome      || "";
+        document.getElementById("perfilEmail").value    = u.email     || "";
+        document.getElementById("perfilTelefone").value = u.telefone  || "";
+        document.getElementById("perfilEndereco").value = u.endereco  || "";
+        document.getElementById("perfilCidade").value   = u.cidade    || "";
+
+        _snapshot = {
+            nome:     u.nome     || "",
+            telefone: u.telefone || "",
+            endereco: u.endereco || "",
+            cidade:   u.cidade   || ""
+        };
+
+        atualizarAvatar(u.fotoPerfil, u.nome);
+
+        const atual = obterUsuarioLogado() || {};
+        sessionStorage.setItem("usuarioLogado", JSON.stringify({ ...atual, ...u }));
+
+        loading.style.display = "none";
+        form.style.display    = "block";
+
+    } catch (err) {
+        console.error("Erro carregarDadosPerfil:", err);
+        loading.textContent = "❌ Erro ao carregar dados. Tente recarregar a página.";
+    }
+}
+
+// ── Avatar ────────────────────────────────────────────────────────────────
+function atualizarAvatar(fotoPerfil, nome) {
+    const preview = document.getElementById("avatarPreview");
+    if (fotoPerfil) {
+        preview.innerHTML = `<img src="${fotoPerfil}" alt="Foto de perfil">`;
+    } else {
+        preview.innerHTML =
+            `<span id="avatarLetra">${nome ? nome.charAt(0).toUpperCase() : "?"}</span>`;
+    }
+}
+
+// ── Modo edição ───────────────────────────────────────────────────────────
+function ativarEdicao() {
+    ["perfilNome","perfilTelefone","perfilEndereco","perfilCidade"].forEach(id =>
+        document.getElementById(id).removeAttribute("disabled"));
+
+    const avatar = document.getElementById("avatarPreview");
+    avatar.classList.add("editavel");
+    avatar.onclick = () => document.getElementById("inputFotoPerfil").click();
+    document.getElementById("avatarHint").classList.add("visivel");
+
+    document.getElementById("btnAlterar").style.display  = "none";
+    document.getElementById("btnSalvar").style.display   = "flex";
+    document.getElementById("btnCancelar").style.display = "flex";
+
+    mostrarMsg("", "");
+}
+
+function cancelarEdicao() {
+    document.getElementById("perfilNome").value     = _snapshot.nome;
+    document.getElementById("perfilTelefone").value = _snapshot.telefone;
+    document.getElementById("perfilEndereco").value = _snapshot.endereco;
+    document.getElementById("perfilCidade").value   = _snapshot.cidade;
+
+    ["perfilNome","perfilTelefone","perfilEndereco","perfilCidade"].forEach(id =>
+        document.getElementById(id).setAttribute("disabled", true));
+
+    const avatar = document.getElementById("avatarPreview");
+    avatar.classList.remove("editavel");
+    avatar.onclick = null;
+    document.getElementById("avatarHint").classList.remove("visivel");
+    document.getElementById("inputFotoPerfil").value = "";
+    _fotoBase64Nova = null;
+
+    const u = obterUsuarioLogado();
+    if (u) atualizarAvatar(u.fotoPerfil, u.nome);
+
+    document.getElementById("btnAlterar").style.display  = "flex";
+    document.getElementById("btnSalvar").style.display   = "none";
+    document.getElementById("btnCancelar").style.display = "none";
+
+    mostrarMsg("", "");
+}
+
+// ── Salvar perfil ─────────────────────────────────────────────────────────
+async function salvarPerfil(event) {
+    event.preventDefault();
+    const btn = document.getElementById("btnSalvar");
+
+    const nome     = document.getElementById("perfilNome").value.trim();
+    const telefone = document.getElementById("perfilTelefone").value.trim();
+    const endereco = document.getElementById("perfilEndereco").value.trim();
+    const cidade   = document.getElementById("perfilCidade").value.trim();
+
+    if (!nome) { mostrarMsg("O nome é obrigatório.", "erro"); return; }
+
+    const dados = { nome, telefone, endereco, cidade };
+    if (_fotoBase64Nova) {
+        dados.fotoPerfil = _fotoBase64Nova;
+    }
+
+    btn.disabled    = true;
+    btn.textContent = "⏳ Salvando...";
+
+    try {
+        // 1️⃣ Salva os dados do perfil
+        const resp = await fetchAutenticado(
+            window.location.origin + "/api/usuarios/perfil",
+            { method: "PUT", body: JSON.stringify(dados) }
+        );
+
+        if (!resp || !resp.ok) {
+            const erro = await resp.text();
+            mostrarMsg(erro || "Erro ao salvar perfil.", "erro");
+            return;
+        }
+
+        const atualizado = await resp.json();
+
+        // 2️⃣ Sincroniza foto em posts (profissional) ou chamados (cliente)
+        try {
+            await fetchAutenticado(
+                window.location.origin + "/api/usuarios/sincronizar-foto",
+                { method: "POST" }
+            );
+        } catch (e) {
+            console.warn("Sincronização de foto falhou (não crítico):", e);
+        }
+
+        // 3️⃣ Atualiza sessionStorage
+        const atual = obterUsuarioLogado() || {};
+        sessionStorage.setItem("usuarioLogado",
+            JSON.stringify({ ...atual, ...atualizado }));
+
+        // 4️⃣ Atualiza snapshot e limpa foto temporária
+        _snapshot = {
+            nome:     atualizado.nome     || "",
+            telefone: atualizado.telefone || "",
+            endereco: atualizado.endereco || "",
+            cidade:   atualizado.cidade   || ""
+        };
+        _fotoBase64Nova = null;
+
+        // 5️⃣ Atualiza avatar exibido
+        atualizarAvatar(atualizado.fotoPerfil, atualizado.nome);
+
+        mostrarMsg("✅ Perfil atualizado com sucesso!", "sucesso");
+
+        // 6️⃣ Volta para modo visualização
+        cancelarEdicao();
+
+    } catch {
+        mostrarMsg("Erro de conexão. Tente novamente.", "erro");
+    } finally {
+        btn.disabled    = false;
+        btn.textContent = "💾 Salvar alterações";
+    }
+}
+
+function mostrarMsg(texto, tipo) {
+    const el = document.getElementById("msgPerfil");
+    el.textContent = texto;
+    el.className   = tipo;
+}
+
+// ── Modal senha ───────────────────────────────────────────────────────────
+function abrirModalSenha() {
+    document.getElementById("modalSenha").classList.add("ativo");
+    ["senhaAtual","senhaNova","senhaConfirm"].forEach(id =>
+        document.getElementById(id).value = "");
+    document.getElementById("msgSenha").textContent = "";
+}
+
+function fecharModalSenha() {
+    document.getElementById("modalSenha").classList.remove("ativo");
+}
+
+async function confirmarTrocaSenha() {
+    const atual   = document.getElementById("senhaAtual").value;
+    const nova    = document.getElementById("senhaNova").value;
+    const confirm = document.getElementById("senhaConfirm").value;
+    const msg     = document.getElementById("msgSenha");
+
+    if (!atual || !nova || !confirm) {
+        msg.className = "erro"; msg.textContent = "Preencha todos os campos."; return;
+    }
+    if (nova.length < 6) {
+        msg.className = "erro"; msg.textContent = "Mínimo 6 caracteres."; return;
+    }
+    if (nova !== confirm) {
+        msg.className = "erro"; msg.textContent = "As senhas não coincidem."; return;
+    }
+
+    try {
+        const resp = await fetchAutenticado(
+            window.location.origin + "/api/usuarios/senha",
+            { method: "PUT", body: JSON.stringify({ senhaAtual: atual, senhaNova: nova }) }
+        );
+        if (resp && resp.ok) {
+            msg.className = "sucesso";
+            msg.textContent = "✅ Senha alterada!";
+            setTimeout(fecharModalSenha, 1500);
+        } else {
+            const err = await resp.text();
+            msg.className = "erro";
+            msg.textContent = err || "Erro ao alterar senha.";
+        }
+    } catch {
+        msg.className = "erro";
+        msg.textContent = "Erro de conexão.";
+    }
+}
+</script>
+</body>
+</html>

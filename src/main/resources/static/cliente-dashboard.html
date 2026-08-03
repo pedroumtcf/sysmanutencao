@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="js/auth-guard.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard do Cliente</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* ── Trilhas de anúncios laterais ── */
+        .ad-rail { position: fixed; top: 90px; width: 160px; display: flex; flex-direction: column; gap: 16px; z-index: 40; }
+        .ad-rail.left  { left: 16px; }
+        .ad-rail.right { right: 16px; }
+        .ad-rail .ad-card { background: #fff; border: 1px solid #dbdbdb; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+        .ad-rail .ad-card img { width: 100%; display: block; }
+        .ad-rail .ad-label { font-size: 0.62rem; color: #aaa; text-align: center; padding: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+        @media (max-width: 1100px) { .ad-rail { display: none !important; } }
+    </style>
+    <style>
+        /* ── Layout geral do feed ── */
+        .feed-container {
+            max-width: 640px;
+            margin: 30px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            padding: 0 16px 50px;
+        }
+
+        .feed-titulo {
+            text-align: center;
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 0;
+        }
+        .feed-subtitulo {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: -10px;
+        }
+
+        /* ── Atalhos rápidos (cards de ação) ── */
+        .atalhos-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .atalho-card {
+            background: #fff;
+            border: 1px solid #dbdbdb;
+            border-radius: 10px;
+            padding: 14px 10px;
+            text-align: center;
+            text-decoration: none;
+            color: #333;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+        .atalho-card:hover { box-shadow: 0 2px 10px rgba(74,144,226,0.2); border-color: #4a90e2; }
+        .atalho-card .atalho-icone { font-size: 1.5rem; display: block; margin-bottom: 4px; }
+
+        /* ── Separador ── */
+        .feed-sep {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #aaa;
+            font-size: 0.82rem;
+        }
+        .feed-sep::before, .feed-sep::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e0e0e0;
+        }
+
+        /* ── Card do post ── */
+        .post-card {
+            background: #fff;
+            border: 1px solid #dbdbdb;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+
+        .post-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .post-avatar {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4a90e2, #27ae60);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+
+        .post-card-info strong { display: block; font-size: 0.95rem; color: #222; }
+        .post-card-info span   { font-size: 0.78rem; color: #888; }
+
+        .post-badge {
+            margin-left: auto;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .post-foto {
+            width: 100%;
+            max-height: 420px;
+            object-fit: cover;
+            display: block;
+            background: #f5f5f5;
+        }
+        .post-sem-foto {
+            width: 100%;
+            height: 100px;
+            background: #f8f8f8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+            font-size: 0.88rem;
+        }
+
+        .post-card-body {
+            padding: 14px 16px 10px;
+        }
+        .post-card-body h3 { margin: 0 0 6px; font-size: 1rem; color: #222; }
+        .post-descricao { font-size: 0.88rem; color: #444; margin: 0 0 10px; line-height: 1.55; }
+
+        .post-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0; }
+        .post-tag {
+            background: #f0f4ff;
+            color: #4a90e2;
+            border-radius: 6px;
+            padding: 2px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* ── Área de curtida e comentário ── */
+        .post-acoes {
+            display: flex;
+            padding: 8px 16px;
+            border-top: 1px solid #f0f0f0;
+            gap: 8px;
+        }
+
+        .btn-curtir {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: none;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #888;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .btn-curtir:hover         { background: #ffeef2; color: #e74c3c; }
+        .btn-curtir.curtido       { color: #e74c3c; }
+        .btn-curtir.curtido:hover { background: #ffeef2; }
+
+        .btn-comentar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: none;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #888;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .btn-comentar:hover { background: #f0f7ff; color: #4a90e2; }
+
+        /* ── Seção de comentários (expandível) ── */
+        .post-comentarios {
+            border-top: 1px solid #f0f0f0;
+            padding: 12px 16px;
+            display: none; /* inicialmente oculto */
+        }
+        .post-comentarios.aberto { display: block; }
+
+        .comentario-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .comentario-avatar {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: #4a90e2;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+        .comentario-balao {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 8px 12px;
+            flex: 1;
+        }
+        .comentario-balao strong { font-size: 0.82rem; color: #333; }
+        .comentario-balao p { font-size: 0.85rem; color: #444; margin: 2px 0 0; }
+        .comentario-data { font-size: 0.72rem; color: #bbb; margin-top: 2px; }
+
+        .comentario-form {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .comentario-form input {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            outline: none;
+            font-family: inherit;
+        }
+        .comentario-form input:focus { border-color: #4a90e2; }
+        .btn-enviar-comentario {
+            background: #4a90e2;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-enviar-comentario:hover { background: #357abd; }
+        .btn-enviar-comentario:disabled { background: #b0c4de; }
+
+        /* ── Curtida / resposta do profissional (visão do cliente) ── */
+        .coment-curtido-prof {
+            font-size: 0.72rem;
+            color: #e74c3c;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+        .resposta-profissional {
+            margin-top: 6px;
+            padding: 8px 12px;
+            background: #eef5ff;
+            border-left: 3px solid #4a90e2;
+            border-radius: 8px;
+        }
+        .resposta-profissional strong { font-size: 0.78rem; color: #2a6fc0; display: block; }
+        .resposta-profissional p { font-size: 0.84rem; color: #333; margin: 3px 0 0; }
+        .resposta-profissional .resposta-data { font-size: 0.7rem; color: #9ab; }
+
+        /* ── ✅ NOVO: elementos que abrem o perfil do usuário ── */
+        .perfil-clicavel { cursor: pointer; transition: opacity 0.15s; }
+        .perfil-clicavel:hover { opacity: 0.75; text-decoration: underline; }
+        img.perfil-clicavel:hover { text-decoration: none; }
+
+        /* ── Empty / Toast ── */
+        .feed-empty {
+            text-align: center;
+            color: #aaa;
+            padding: 50px 0;
+            font-size: 0.95rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #323232;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 999;
+        }
+        .toast.visivel { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <header class="topo dashboard-topo">
+        <h1>SysManutenção</h1>
+        <nav>
+    <a href="cliente-dashboard.html">Início</a>
+    <a href="cliente-abrir-chamado.html">Abrir Chamado</a>
+    <a href="cliente-meus-chamados.html">Meus Chamados</a>
+    <a href="cliente-chat.html">Mensagens</a>
+    <a href="perfil.html">Perfil</a>
+    <a href="#" onclick="sair()">Sair</a>
+</nav>
+    </header>
+
+    <main>
+        <div class="feed-container">
+
+            <p class="feed-titulo">🏠 Painel do Cliente</p>
+            <p class="feed-subtitulo" id="saudacao"></p>
+
+            <!-- Atalhos rápidos -->
+            <div class="atalhos-grid">
+                <a class="atalho-card" href="cliente-abrir-chamado.html">
+                    <span class="atalho-icone">🔧</span> Abrir Chamado
+                </a>
+                <a class="atalho-card" href="cliente-meus-chamados.html">
+                    <span class="atalho-icone">📋</span> Meus Chamados
+                </a>
+                <a class="atalho-card" href="cliente-chat.html">
+                    <span class="atalho-icone">💬</span> Mensagens
+                </a>
+            </div>
+
+            <!-- Separador -->
+            <div class="feed-sep">Trabalhos dos profissionais</div>
+
+            <!-- Feed dos posts -->
+            <div id="feedPosts">
+                <div class="feed-empty">Carregando publicações...</div>
+            </div>
+
+        </div>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="js/script.js"></script>
+    <script>
+
+        // ── Utilitários ───────────────────────────────────────────────────────
+        function mostrarToast(msg) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.add("visivel");
+            setTimeout(() => t.classList.remove("visivel"), 2800);
+        }
+
+        function inicialLetra(nome) {
+            return nome ? nome.charAt(0).toUpperCase() : "?";
+        }
+
+        function formatarData(isoStr) {
+            if (!isoStr) return "";
+            const d = new Date(isoStr);
+            return d.toLocaleDateString("pt-BR") + " às " +
+                   d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function emailJaCurtiu(curtidasStr, email) {
+            if (!curtidasStr || curtidasStr.trim() === "") return false;
+            return curtidasStr.split(",").some(e => e.trim().toLowerCase() === email.toLowerCase());
+        }
+
+        function contarCurtidas(curtidasStr) {
+            if (!curtidasStr || curtidasStr.trim() === "") return 0;
+            return curtidasStr.split(",").filter(e => e.trim() !== "").length;
+        }
+
+        // ════════════════════════════════════════════════════════════════════
+        //  CARREGAR FEED DE POSTS
+        // ════════════════════════════════════════════════════════════════════
+        async function carregarFeedPosts() {
+            const feedEl = document.getElementById("feedPosts");
+            const usuarioLogado = obterUsuarioLogado();
+
+            try {
+                const cidade = usuarioLogado && usuarioLogado.cidade ? usuarioLogado.cidade : "";
+                const urlPosts = cidade
+                    ? `${window.location.origin}/api/posts/cidade/${encodeURIComponent(cidade)}`
+                    : `${window.location.origin}/api/posts`;
+                const resp = await fetchAutenticado(urlPosts);
+                const posts = await resp.json();
+
+                if (posts.length === 0) {
+                    feedEl.innerHTML = `<div class="feed-empty">Nenhum trabalho publicado ainda.<br>Aguarde os profissionais compartilharem seus serviços! 🔧</div>`;
+                    return;
+                }
+
+                feedEl.innerHTML = "";
+                posts.sort((a, b) => new Date(b.dataPublicacao) - new Date(a.dataPublicacao));
+                posts.forEach(p => renderizarPostCard(p, feedEl, usuarioLogado));
+
+            } catch {
+                feedEl.innerHTML = `<div class="feed-empty">Erro ao carregar publicações. Tente recarregar a página.</div>`;
+            }
+        }
+
+        // ════════════════════════════════════════════════════════════════════
+        //  RENDERIZAR CARD DE POST
+        // ════════════════════════════════════════════════════════════════════
+        function renderizarPostCard(post, container, usuarioLogado) {
+            const emailCliente = usuarioLogado ? usuarioLogado.email : null;
+            const jaCurtiu     = emailCliente ? emailJaCurtiu(post.curtidas, emailCliente) : false;
+            const totalCurt    = contarCurtidas(post.curtidas);
+            const totalComent  = post.comentarios ? post.comentarios.length : 0;
+
+            const fotoHtml = post.fotoBase64
+                ? `<img class="post-foto" src="${post.fotoBase64}" alt="Foto do trabalho">`
+                : `<div class="post-sem-foto">📷 Sem foto</div>`;
+
+            const card = document.createElement("div");
+            card.className = "post-card";
+            card.id = "post-card-" + post.id;
+
+            // ✅ NOVO: e-mail escapado para uso seguro dentro do onclick
+            const emailPerfil = (post.profissionalEmail || "").replace(/'/g, "\\'");
+
+            card.innerHTML = `
+                <div class="post-card-header">
+                    ${post.profissionalFoto
+                     ? `<img src="${post.profissionalFoto}" class="perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${emailPerfil}')" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+                     : `<div class="post-avatar perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${emailPerfil}')">${inicialLetra(post.profissionalNome)}</div>`
+}
+                    <div class="post-card-info">
+                        <strong class="perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${emailPerfil}')">${post.profissionalNome || "Profissional"}</strong>
+                        <span>${formatarData(post.dataPublicacao)}</span>
+                    </div>
+                    <span class="post-badge">✅ Concluído</span>
+                </div>
+
+                ${fotoHtml}
+
+                <div class="post-card-body">
+                    <h3>${post.titulo}</h3>
+                    <p class="post-descricao">${post.descricao || ""}</p>
+                    <div class="post-tags">
+                        <span class="post-tag">📂 ${post.categoria || "Geral"}</span>
+                    </div>
+                </div>
+
+                <!-- Botões de ação -->
+                <div class="post-acoes">
+                    <button
+                        class="btn-curtir ${jaCurtiu ? "curtido" : ""}"
+                        id="btn-curtir-${post.id}"
+                        onclick="toggleCurtida(${post.id}, this)"
+                        ${!emailCliente ? "disabled title='Faça login para curtir'" : ""}>
+                        ${jaCurtiu ? "❤️" : "🤍"} <span id="cont-curtidas-${post.id}">${totalCurt}</span>
+                    </button>
+                    <button class="btn-comentar" onclick="toggleComentarios(${post.id})">
+                        💬 <span id="cont-coment-${post.id}">${totalComent}</span>
+                    </button>
+                </div>
+
+                <!-- Seção de comentários (oculta inicialmente) -->
+                <div class="post-comentarios" id="comentarios-${post.id}">
+                    <div id="lista-comentarios-${post.id}">
+                        ${renderizarListaComentarios(post.comentarios || [])}
+                    </div>
+
+                    ${emailCliente ? `
+                    <div class="comentario-form">
+                        <input
+                            type="text"
+                            id="input-comentario-${post.id}"
+                            placeholder="Escreva um comentário..."
+                            maxlength="500"
+                            onkeydown="if(event.key==='Enter') enviarComentario(${post.id})">
+                        <button
+                            class="btn-enviar-comentario"
+                            id="btn-env-coment-${post.id}"
+                            onclick="enviarComentario(${post.id})">
+                            Enviar
+                        </button>
+                    </div>
+                    ` : `<p style="font-size:0.82rem;color:#aaa;margin-top:8px;">Faça login para comentar.</p>`}
+                </div>
+            `;
+
+            container.appendChild(card);
+        }
+
+        function renderizarListaComentarios(comentarios) {
+            if (!comentarios || comentarios.length === 0) {
+                return `<p style="font-size:0.82rem;color:#bbb;margin-bottom:8px;">Nenhum comentário ainda. Seja o primeiro! 💬</p>`;
+            }
+            return comentarios.map(c => `
+                <div class="comentario-item">
+                  ${c.autorFoto
+                   ? `<img src="${c.autorFoto}" class="perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${(c.autorEmail || "").replace(/'/g, "\\'")}')" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
+                    : `<div class="comentario-avatar perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${(c.autorEmail || "").replace(/'/g, "\\'")}')">${inicialLetra(c.autorNome)}</div>`
+}
+                    <div style="flex:1;">
+                        <div class="comentario-balao">
+                            <strong class="perfil-clicavel" title="Ver perfil" onclick="abrirPerfilUsuario('${(c.autorEmail || "").replace(/'/g, "\\'")}')">${c.autorNome || "Usuário"}</strong>
+                            <p>${c.texto}</p>
+                        </div>
+                        <div class="comentario-data">${formatarData(c.dataComentario)}</div>
+
+                        ${c.curtidoPeloProfissional
+                          ? `<div class="coment-curtido-prof">❤️ Curtido pelo profissional</div>`
+                          : ""}
+
+                        ${c.respostaProfissional
+                          ? `<div class="resposta-profissional">
+                                <strong>↳ ${c.respostaProfissionalNome || "Profissional"} · profissional</strong>
+                                <p>${c.respostaProfissional}</p>
+                                <span class="resposta-data">${formatarData(c.dataResposta)}</span>
+                             </div>`
+                          : ""}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // ════════════════════════════════════════════════════════════════════
+        //  TOGGLE COMENTÁRIOS (abre/fecha)
+        // ════════════════════════════════════════════════════════════════════
+        function toggleComentarios(postId) {
+            const sec = document.getElementById("comentarios-" + postId);
+            sec.classList.toggle("aberto");
+        }
+
+        // ════════════════════════════════════════════════════════════════════
+        //  CURTIR / DESCURTIR
+        // ════════════════════════════════════════════════════════════════════
+        async function toggleCurtida(postId, btnEl) {
+            const usuarioLogado = obterUsuarioLogado();
+            if (!usuarioLogado) { mostrarToast("Faça login para curtir."); return; }
+
+            btnEl.disabled = true;
+
+            try {
+                const resp = await fetchAutenticado(`${window.location.origin}/api/posts/${postId}/curtir`, {
+                    method: "POST",
+                    body: JSON.stringify({ emailCliente: usuarioLogado.email })
+                });
+
+                if (!resp.ok) throw new Error(await resp.text());
+
+                const dados = await resp.json();
+                const jaCurtiu = emailJaCurtiu(dados.curtidas, usuarioLogado.email);
+
+                // Atualiza ícone e contador
+                const contEl = document.getElementById("cont-curtidas-" + postId);
+                if (contEl) contEl.textContent = dados.totalCurtidas;
+
+                if (jaCurtiu) {
+                    btnEl.classList.add("curtido");
+                    btnEl.innerHTML = `❤️ <span id="cont-curtidas-${postId}">${dados.totalCurtidas}</span>`;
+                } else {
+                    btnEl.classList.remove("curtido");
+                    btnEl.innerHTML = `🤍 <span id="cont-curtidas-${postId}">${dados.totalCurtidas}</span>`;
+                }
+
+            } catch (err) {
+                mostrarToast("Erro ao curtir: " + err.message);
+            } finally {
+                btnEl.disabled = false;
+            }
+        }
+
+        // ════════════════════════════════════════════════════════════════════
+        //  ENVIAR COMENTÁRIO
+        // ════════════════════════════════════════════════════════════════════
+        async function enviarComentario(postId) {
+            const usuarioLogado = obterUsuarioLogado();
+            if (!usuarioLogado) { mostrarToast("Faça login para comentar."); return; }
+
+            const inputEl = document.getElementById("input-comentario-" + postId);
+            const btnEl   = document.getElementById("btn-env-coment-" + postId);
+            const texto   = inputEl.value.trim();
+
+            if (!texto) { mostrarToast("Escreva algo antes de enviar."); return; }
+
+            btnEl.disabled = true;
+
+            try {
+                const resp = await fetchAutenticado(`${window.location.origin}/api/posts/${postId}/comentarios`, {
+                    method: "POST",
+                
+                    body: JSON.stringify({
+                        autorNome:  usuarioLogado.nome,
+                        autorEmail: usuarioLogado.email,
+                        texto
+                    })
+                });
+
+                if (!resp.ok) throw new Error(await resp.text());
+
+                const novoComent = await resp.json();
+
+                // Limpa input
+                inputEl.value = "";
+
+                // Adiciona o comentário na lista sem recarregar tudo
+                const listaEl = document.getElementById("lista-comentarios-" + postId);
+                if (listaEl) {
+                    // Remove mensagem "Nenhum comentário" se existir
+                    const vazio = listaEl.querySelector("p");
+                    if (vazio) vazio.remove();
+
+                    listaEl.insertAdjacentHTML("beforeend", `
+                        <div class="comentario-item">
+                            <div class="comentario-avatar">${inicialLetra(novoComent.autorNome)}</div>
+                            <div>
+                                <div class="comentario-balao">
+                                    <strong>${novoComent.autorNome}</strong>
+                                    <p>${novoComent.texto}</p>
+                                </div>
+                                <div class="comentario-data">${formatarData(novoComent.dataComentario)}</div>
+                            </div>
+                        </div>
+                    `);
+                }
+
+                // Atualiza contador de comentários
+                const contEl = document.getElementById("cont-coment-" + postId);
+                if (contEl) contEl.textContent = parseInt(contEl.textContent) + 1;
+
+            } catch (err) {
+                mostrarToast("Erro ao comentar: " + err.message);
+            } finally {
+                btnEl.disabled = false;
+            }
+        }
+
+        // ── Init ──────────────────────────────────────────────────────────────
+      document.addEventListener("DOMContentLoaded", function() {
+    verificarTipoUsuario("cliente"); // ✅ proteção de rota
+    const usuarioLogado = obterUsuarioLogado();
+    if (usuarioLogado) {
+        document.getElementById("saudacao").textContent =
+            "Olá, " + usuarioLogado.nome + "! Veja o que os profissionais publicaram por aqui 👇";
+    }
+    carregarFeedPosts();
+});
+    </script>
+    <script src="js/menu.js"></script>
+    <aside class="ad-rail left"  id="adRailLeft"></aside>
+    <aside class="ad-rail right" id="adRailRight"></aside>
+
+    <script>
+        async function carregarAnuncios(publico) {
+            const mapa = { esquerda: "adRailLeft", direita: "adRailRight" };
+            for (const pos of ["esquerda", "direita"]) {
+                const rail = document.getElementById(mapa[pos]);
+                if (!rail) continue;
+                try {
+                    const url = `${window.location.origin}/api/anuncios/ativos?posicao=${pos}&publico=${publico}`;
+                    const resp = await fetchAutenticado(url);
+                    if (!resp || !resp.ok) continue;
+                    const lista = await resp.json();
+                    rail.innerHTML = "";
+                    lista.forEach(a => {
+                        const card = document.createElement("div"); card.className = "ad-card";
+                        const lbl = document.createElement("div"); lbl.className = "ad-label"; lbl.textContent = "Publicidade";
+                        card.appendChild(lbl);
+                        const img = document.createElement("img"); img.src = a.imagemBase64; img.alt = a.titulo || "Anúncio";
+                        if (a.linkDestino) {
+                            const link = document.createElement("a"); link.href = a.linkDestino; link.target = "_blank"; link.rel = "noopener";
+                            link.appendChild(img); card.appendChild(link);
+                        } else { card.appendChild(img); }
+                        rail.appendChild(card);
+                    });
+                } catch (e) { /* silencioso */ }
+            }
+        }
+        document.addEventListener("DOMContentLoaded", () => carregarAnuncios("cliente"));
+    </script>
+
+</body>
+</html>

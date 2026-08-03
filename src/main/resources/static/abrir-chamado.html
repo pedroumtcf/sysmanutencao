@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abrir Chamado - SysManutenção</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header class="topo">
+        <h1>SysManutenção</h1>
+        <nav>
+            <a href="cliente-dashboard.html">Início</a>
+            <a href="cliente-abrir-chamado.html">Abrir Chamado</a>
+            <a href="cliente-meus-chamados.html">Meus Chamados</a>
+            <a href="#" onclick="sair()">Sair</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>Novo Chamado</h2>
+            <p class="subtitulo">Informe os dados do serviço solicitado.</p>
+
+            <form id="formChamado">
+
+                <label for="tituloChamado">Título</label>
+                <input type="text" id="tituloChamado" placeholder="Ex.: Troca de chuveiro" required>
+
+                <label for="descricaoChamado">Descrição</label>
+                <textarea id="descricaoChamado" rows="5" placeholder="Descreva o problema" required></textarea>
+
+                <label for="categoria">Categoria</label>
+                <select id="categoria" required>
+                    <option value="">Selecione</option>
+                    <option value="Elétrica">Elétrica</option>
+                    <option value="Hidráulica">Hidráulica</option>
+                    <option value="Pintura">Pintura</option>
+                    <option value="Manutenção Geral">Manutenção Geral</option>
+                </select>
+
+                <label for="prioridade">Prioridade</label>
+                <select id="prioridade" required>
+                    <option value="">Selecione</option>
+                    <option value="Baixa">Baixa</option>
+                    <option value="Média">Média</option>
+                    <option value="Alta">Alta</option>
+                </select>
+
+                <button type="submit">Enviar Chamado</button>
+            </form>
+
+            <div id="mensagemChamado" class="mensagem"></div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+
+</body>
+</html>

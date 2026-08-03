@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Administrativo - SysManutenção</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .admin-badge {
+            display: inline-block; background: #2c3e50; color: #fff;
+            font-size: 0.7rem; padding: 3px 10px; border-radius: 12px;
+            letter-spacing: 0.08em; margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card card-login">
+            <span class="admin-badge">PAINEL ADMINISTRATIVO</span>
+            <h1>SysManutenção</h1>
+            <p class="subtitulo">Acesso restrito ao administrador do site.</p>
+
+            <form id="formAdminLogin">
+                <label for="email">E-mail</label>
+                <input type="email" id="email" placeholder="E-mail do administrador" required>
+
+                <label for="senha">Senha</label>
+                <input type="password" id="senha" placeholder="Senha" required>
+
+                <button type="submit">Entrar no Painel</button>
+            </form>
+
+            <div id="mensagemLogin" class="mensagem"></div>
+
+            <p class="link-text"><a href="login.html">← Voltar ao login normal</a></p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin + "/api";
+
+        function exibirMensagem(texto, tipo) {
+            const msg = document.getElementById("mensagemLogin");
+            msg.className = "mensagem " + tipo;
+            msg.textContent = texto;
+        }
+
+        document.getElementById("formAdminLogin").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const email = document.getElementById("email").value.trim();
+            const senha = document.getElementById("senha").value.trim();
+
+            if (!email || !senha) {
+                exibirMensagem("Preencha todos os campos.", "erro");
+                return;
+            }
+
+            try {
+                const resposta = await fetch(`${API_URL}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, senha, tipoUsuario: "admin" })
+                });
+
+                if (!resposta.ok) {
+                    throw new Error(await resposta.text());
+                }
+
+                const dados = await resposta.json();
+
+                if (dados.usuario.tipoUsuario !== "admin") {
+                    throw new Error("Esta conta não tem permissão administrativa.");
+                }
+
+                sessionStorage.setItem("jwtToken", dados.token);
+                sessionStorage.setItem("usuarioLogado", JSON.stringify(dados.usuario));
+
+                exibirMensagem("Acesso concedido. Redirecionando...", "sucesso");
+                setTimeout(() => window.location.href = "admin.html", 600);
+
+            } catch (erro) {
+                exibirMensagem(erro.message || "Falha no acesso.", "erro");
+            }
+        });
+    </script>
+</body>
+</html>
