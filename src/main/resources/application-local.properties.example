@@ -1,0 +1,23 @@
+# ============================================================
+#  ARQUIVO DE EXEMPLO
+#  Copie para application-local.properties e preencha os valores.
+#  O application-local.properties está no .gitignore e NUNCA
+#  deve ser enviado ao repositório.
+# ============================================================
+
+# --- Banco de dados ---
+spring.datasource.username=seu_usuario_mysql
+spring.datasource.password=sua_senha_mysql
+
+# Use 'update' na primeira execução para o Hibernate criar as tabelas.
+# Depois que o schema existir, volte para 'validate'.
+spring.jpa.hibernate.ddl-auto=update
+
+# --- JWT ---
+# Gere um segredo aleatório de no mínimo 32 bytes:
+#   Linux/Git Bash : openssl rand -base64 48
+#   PowerShell     : [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Max 256 }))
+app.jwt.secret=cole_aqui_o_segredo_gerado
+
+# --- Conta de administrador (criada no primeiro start) ---
+app.admin.senha=defina_uma_senha_forte
